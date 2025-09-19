@@ -2,54 +2,62 @@ package com.example.mysqljava;
 
 import com.example.mysqljava.Entity.Employee;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
+@CrossOrigin(origins = "*")
 @RequestMapping("/api/employees")
 public class EmployeeController {
 
     @Autowired
     private EmployeeRepository employeeRepository;
 
-    // ✅ Read all
-    @GetMapping("/read")
-    public List<Employee> getParth() {
+    // GET /api/employees/readall - Get all employees
+    @GetMapping("/readall")
+    public List<Employee> getAllEmployees() {
         return employeeRepository.findAll();
     }
 
-    // ✅ Read by ID
+    // GET /api/employees/read/{id} - Get a single employee
     @GetMapping("/read/{id}")
-    public Employee getParthById(@PathVariable Integer id) {
-        return employeeRepository.findById(id).orElse(null);
+    public ResponseEntity<Employee> getEmployeeById(@PathVariable Integer id) {
+        return employeeRepository.findById(id)
+                .map(employee -> ResponseEntity.ok(employee))
+                .orElse(ResponseEntity.notFound().build());
     }
 
-    // ✅ Add new
+    // POST /api/employees/add - Create a new employee
     @PostMapping("/add")
-    public Employee addParth(@RequestBody Employee employee) {
-        return employeeRepository.save(employee);
+    public ResponseEntity<Employee> createEmployee(@RequestBody Employee employee) {
+        Employee savedEmployee = employeeRepository.save(employee);
+        return new ResponseEntity<>(savedEmployee, HttpStatus.CREATED);
     }
 
-    // ✅ Edit existing
-    @PutMapping("/edit/{id}")
-    public Employee editParth(@PathVariable Integer id, @RequestBody Employee updatedEmployee) {
-        return employeeRepository.findById(id).map(employee -> {
-            employee.setName(updatedEmployee.getName());
-            employee.setDept(updatedEmployee.getDept());
-            employee.setSalary(updatedEmployee.getSalary());
-            return employeeRepository.save(employee);
-        }).orElse(null);
+    // PUT /api/employees/update/{id} - Update an existing employee
+    @PutMapping("/update/{id}")
+    public ResponseEntity<Employee> updateEmployee(@PathVariable Integer id, @RequestBody Employee updatedEmployee) {
+        return employeeRepository.findById(id)
+                .map(employee -> {
+                    employee.setName(updatedEmployee.getName());
+                    employee.setDept(updatedEmployee.getDept());
+                    employee.setSalary(updatedEmployee.getSalary());
+                    Employee saved = employeeRepository.save(employee);
+                    return ResponseEntity.ok(saved);
+                })
+                .orElse(ResponseEntity.notFound().build());
     }
 
-    // ✅ Delete
+    // DELETE /api/employees/delete/{id} - Delete an employee
     @DeleteMapping("/delete/{id}")
-    public String deleteParth(@PathVariable Integer id) {
-        if (employeeRepository.existsById(id)) {
-            employeeRepository.deleteById(id);
-            return "Deleted employee with ID: " + id;
-        } else {
-            return "Employee not found with ID: " + id;
+    public ResponseEntity<Void> deleteEmployee(@PathVariable Integer id) {
+        if (!employeeRepository.existsById(id)) {
+            return ResponseEntity.notFound().build();
         }
+        employeeRepository.deleteById(id);
+        return ResponseEntity.noContent().build();
     }
 }
